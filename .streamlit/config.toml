@@ -1,0 +1,16 @@
+# Dark by default. The in-app toggle in the sidebar re-skins at runtime; this
+# sets what the app looks like before anyone touches it, and keeps Streamlit's
+# own chrome (menus, file uploader, dataframes) in the same key.
+[theme]
+base = "dark"
+primaryColor = "#E4737F"
+backgroundColor = "#12160F"
+secondaryBackgroundColor = "#191E15"
+textColor = "#E6EADD"
+font = "sans serif"
+
+[server]
+headless = true
+
+[browser]
+gatherUsageStats = false

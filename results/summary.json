@@ -1,0 +1,247 @@
+{
+  "documents": 144,
+  "ocr": {
+    "tier1_cer_mean": 0.0423,
+    "tier2_cer_mean": 0.6361
+  },
+  "extraction": {
+    "invoice (Tier 1)": {
+      "tp": 499,
+      "fp": 19,
+      "fn": 101,
+      "precision": 0.9633,
+      "recall": 0.8317,
+      "f1": 0.8927,
+      "support": 600
+    },
+    "id_card (Tier 1)": {
+      "tp": 182,
+      "fp": 6,
+      "fn": 28,
+      "precision": 0.9681,
+      "recall": 0.8667,
+      "f1": 0.9146,
+      "support": 210
+    },
+    "invoice (Tier 2, Urdu)": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 300,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 300
+    },
+    "_per_field_invoice_tier1": {
+      "invoice_no": {
+        "tp": 49,
+        "fp": 5,
+        "fn": 11,
+        "precision": 0.9074,
+        "recall": 0.8167,
+        "f1": 0.8596,
+        "support": 60
+      },
+      "issue_date": {
+        "tp": 52,
+        "fp": 0,
+        "fn": 8,
+        "precision": 1.0,
+        "recall": 0.8667,
+        "f1": 0.9286,
+        "support": 60
+      },
+      "due_date": {
+        "tp": 54,
+        "fp": 0,
+        "fn": 6,
+        "precision": 1.0,
+        "recall": 0.9,
+        "f1": 0.9474,
+        "support": 60
+      },
+      "vendor_name": {
+        "tp": 47,
+        "fp": 7,
+        "fn": 13,
+        "precision": 0.8704,
+        "recall": 0.7833,
+        "f1": 0.8246,
+        "support": 60
+      },
+      "buyer_name": {
+        "tp": 51,
+        "fp": 1,
+        "fn": 9,
+        "precision": 0.9808,
+        "recall": 0.85,
+        "f1": 0.9107,
+        "support": 60
+      },
+      "currency": {
+        "tp": 52,
+        "fp": 0,
+        "fn": 8,
+        "precision": 1.0,
+        "recall": 0.8667,
+        "f1": 0.9286,
+        "support": 60
+      },
+      "subtotal": {
+        "tp": 53,
+        "fp": 0,
+        "fn": 7,
+        "precision": 1.0,
+        "recall": 0.8833,
+        "f1": 0.9381,
+        "support": 60
+      },
+      "tax": {
+        "tp": 52,
+        "fp": 2,
+        "fn": 8,
+        "precision": 0.963,
+        "recall": 0.8667,
+        "f1": 0.9123,
+        "support": 60
+      },
+      "total": {
+        "tp": 53,
+        "fp": 1,
+        "fn": 7,
+        "precision": 0.9815,
+        "recall": 0.8833,
+        "f1": 0.9298,
+        "support": 60
+      },
+      "tax_id": {
+        "tp": 36,
+        "fp": 3,
+        "fn": 24,
+        "precision": 0.9231,
+        "recall": 0.6,
+        "f1": 0.7273,
+        "support": 60
+      }
+    }
+  },
+  "forgery": {
+    "overall": {
+      "tp": 19,
+      "fp": 3,
+      "tn": 71,
+      "fn": 21,
+      "precision": 0.8636,
+      "recall": 0.475,
+      "f1": 0.6129,
+      "accuracy": 0.7895,
+      "specificity": 0.9595
+    },
+    "by_attack": {
+      "break_id_checksum": {
+        "detected": 5,
+        "total": 5,
+        "recall": 1.0
+      },
+      "copy_move": {
+        "detected": 1,
+        "total": 11,
+        "recall": 0.0909
+      },
+      "edit_line_amount": {
+        "detected": 7,
+        "total": 8,
+        "recall": 0.875
+      },
+      "inflate_total": {
+        "detected": 4,
+        "total": 4,
+        "recall": 1.0
+      },
+      "rollback_date": {
+        "detected": 2,
+        "total": 3,
+        "recall": 0.6667
+      },
+      "splice_recompress": {
+        "detected": 0,
+        "total": 9,
+        "recall": 0.0
+      }
+    },
+    "flags": {
+      "copy_move": {
+        "detector": "forensic",
+        "on_tampered": 14,
+        "on_genuine": 26
+      },
+      "due_before_issue": {
+        "detector": "temporal",
+        "on_tampered": 2,
+        "on_genuine": 0
+      },
+      "ela_outlier": {
+        "detector": "forensic",
+        "on_tampered": 29,
+        "on_genuine": 63
+      },
+      "field_type_mismatch": {
+        "detector": "rule",
+        "on_tampered": 1,
+        "on_genuine": 0
+      },
+      "id_checksum": {
+        "detector": "checksum",
+        "on_tampered": 5,
+        "on_genuine": 1
+      },
+      "line_item_math": {
+        "detector": "arithmetic",
+        "on_tampered": 7,
+        "on_genuine": 1
+      },
+      "malformed_email": {
+        "detector": "rule",
+        "on_tampered": 1,
+        "on_genuine": 0
+      },
+      "noise_inconsistency": {
+        "detector": "forensic",
+        "on_tampered": 6,
+        "on_genuine": 8
+      },
+      "subtotal_sum": {
+        "detector": "arithmetic",
+        "on_tampered": 3,
+        "on_genuine": 0
+      },
+      "total_math": {
+        "detector": "arithmetic",
+        "on_tampered": 4,
+        "on_genuine": 1
+      }
+    }
+  },
+  "capabilities": {
+    "ocr": {
+      "rapidocr": true,
+      "tesseract": false,
+      "vlm_gemini": false,
+      "vlm_openai": false
+    },
+    "llm": {
+      "groq": false,
+      "gemini": false
+    },
+    "rendering": {
+      "arabic_shaping": true,
+      "raqm_nastaliq": false
+    },
+    "notes": [
+      "Pillow built without Raqm/HarfBuzz: Nastaliq cannot be shaped. Synthetic Urdu corpus is rendered in Naskh (see docs/adr/0003-urdu-naskh-fallback.md).",
+      "Tesseract binary not on PATH: classic-OCR baseline falls back to RapidOCR.",
+      "No LLM API key set: extraction runs on the deterministic layout parser.",
+      "No VLM API key set: Tier-2 Urdu VLM rows will be reported as unavailable."
+    ]
+  }
+}

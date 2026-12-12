@@ -1,0 +1,24 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+
+# Generated artefacts. The corpus is fully reproducible from a seed
+# (python -m docai.data.build_corpus --seed 42), so the 144 images are not
+# tracked. results/RESULTS.md, summary.json and run.jsonl ARE tracked - they
+# are the evidence behind the README's numbers.
+corpus/
+results/_*.jsonl
+results/_*.txt
+
+# Internal planning document, not part of the deliverable.
+agentic-document-ai-pipeline-proposal.md
+
+# Local Streamlit overrides, if any. The committed config.toml sets the theme.
+.streamlit/secrets.toml

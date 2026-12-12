@@ -1,0 +1,528 @@
+<title>Agentic Document AI Pipeline</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
+
+<style>
+  /* Ledger stock and auditor's pencil. Light palette is the base; both dark
+     paths redefine only these tokens. */
+  :root {
+    --paper:      #E9EDE4;
+    --surface:    #F4F6EF;
+    --surface-2:  #DFE4D8;
+    --ink:        #191E17;
+    --ink-soft:   #4A5347;
+    --ink-faint:  #6E7869;
+    --rule:       #C0C8B7;
+    --rule-soft:  #D6DCCD;
+    --accent:     #9E2233;   /* auditor's red pencil: things that failed */
+    --accent-soft:#F0DCDD;
+    --verified:   #2C6349;   /* ledger green: things that held */
+    --verified-soft:#D8E6DC;
+    --warn:       #8A6212;
+    --shadow:     0 1px 0 rgba(25,30,23,.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:      #12160F;
+      --surface:    #191E15;
+      --surface-2:  #232A1E;
+      --ink:        #E6EADD;
+      --ink-soft:   #AEB6A4;
+      --ink-faint:  #838C79;
+      --rule:       #333B2C;
+      --rule-soft:  #262D20;
+      --accent:     #E4737F;
+      --accent-soft:#33191C;
+      --verified:   #74C79A;
+      --verified-soft:#152619;
+      --warn:       #D9A93F;
+      --shadow:     none;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:      #12160F;
+    --surface:    #191E15;
+    --surface-2:  #232A1E;
+    --ink:        #E6EADD;
+    --ink-soft:   #AEB6A4;
+    --ink-faint:  #838C79;
+    --rule:       #333B2C;
+    --rule-soft:  #262D20;
+    --accent:     #E4737F;
+    --accent-soft:#33191C;
+    --verified:   #74C79A;
+    --verified-soft:#152619;
+    --warn:       #D9A93F;
+    --shadow:     none;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 16.5px;
+    line-height: 1.62;
+    margin: 0;
+    padding: 0 1.25rem 6rem;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { max-width: 47rem; margin: 0 auto; }
+  .wide { max-width: 58rem; margin-left: auto; margin-right: auto; }
+
+  /* ---------------------------------------------------------------- type */
+  h1, h2, h3 {
+    font-family: "IBM Plex Serif", Georgia, serif;
+    text-wrap: balance;
+    line-height: 1.18;
+    margin: 0;
+  }
+  h1 { font-size: clamp(2.1rem, 5.2vw, 3.05rem); font-weight: 600; letter-spacing: -.018em; }
+  h2 { font-size: clamp(1.4rem, 3vw, 1.75rem); font-weight: 600; letter-spacing: -.012em; }
+  h3 { font-size: 1.06rem; font-weight: 600; }
+  p  { margin: 0; }
+  a  { color: inherit; text-underline-offset: 3px; text-decoration-color: var(--rule); }
+  a:hover { text-decoration-color: var(--accent); }
+  a:focus-visible, summary:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px;
+  }
+  strong { font-weight: 600; }
+  code, .mono { font-family: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace; }
+  code {
+    font-size: .87em;
+    background: var(--surface-2);
+    padding: .1em .34em;
+    border-radius: 3px;
+  }
+
+  .eyebrow {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: .705rem;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    font-weight: 500;
+  }
+  .lede { font-size: 1.1rem; color: var(--ink-soft); }
+  .note { font-size: .875rem; color: var(--ink-faint); }
+
+  /* -------------------------------------------------------------- layout */
+  section { display: flex; flex-direction: column; gap: 1.15rem; }
+  .stack   { display: flex; flex-direction: column; gap: 1.15rem; }
+  .stack-s { display: flex; flex-direction: column; gap: .55rem; }
+  main     { display: flex; flex-direction: column; gap: 3.9rem; }
+
+  header {
+    display: flex; flex-direction: column; gap: 1.4rem;
+    padding: 4.2rem 0 0;
+  }
+  .rule-h { border: 0; border-top: 1px solid var(--rule); margin: 0; }
+
+  h2 .num {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: .7em; color: var(--ink-faint); font-weight: 500;
+    margin-right: .6em; letter-spacing: .04em;
+  }
+
+  /* -------------------------------------------------------- stats ribbon */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8.2rem, 1fr));
+    gap: 1px;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+  }
+  .stat { background: var(--surface); padding: .85rem .95rem; }
+  .stat .v {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 1.42rem; font-weight: 500; letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums; display: block;
+  }
+  .stat .k { font-size: .74rem; color: var(--ink-faint); letter-spacing: .02em; }
+
+  /* ------------------------------------------------------ precision chart */
+  .chart {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    padding: 1.5rem 1.4rem 1.2rem;
+    position: relative;
+  }
+  .bars { display: flex; flex-direction: column; gap: .42rem; position: relative; z-index: 1; }
+  .bar-row {
+    display: grid;
+    grid-template-columns: minmax(7.5rem, 11rem) 1fr 3.4rem;
+    align-items: center;
+    gap: .75rem;
+  }
+  .bar-label {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: .765rem; color: var(--ink-soft);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .bar-track { position: relative; height: 1.15rem; background: var(--surface-2); }
+  .bar-fill  { height: 100%; }
+  /* The base-rate reference, drawn per row inside the track so it lines up with
+     the bars themselves rather than depending on a calc against the grid. The
+     row gap leaves the dashes reading as one continuous line. */
+  .bar-track::after {
+    content: "";
+    position: absolute;
+    left: 35.1%;
+    top: -0.21rem;
+    bottom: -0.21rem;
+    border-left: 1.5px dashed var(--accent);
+    z-index: 2;
+  }
+  .bar-fill.good { background: var(--verified); }
+  .bar-fill.bad  { background: var(--accent); }
+  .bar-val {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: .78rem; font-variant-numeric: tabular-nums;
+    text-align: right; color: var(--ink-soft);
+  }
+  .bar-row.is-bad .bar-label,
+  .bar-row.is-bad .bar-val { color: var(--accent); font-weight: 500; }
+
+  .baseline-wrap { margin-top: .9rem; }
+  .baseline-note {
+    display: flex; gap: .5rem; align-items: baseline;
+    margin-top: 1rem; padding-top: .85rem;
+    border-top: 1px solid var(--rule-soft);
+    font-size: .8rem; color: var(--ink-soft);
+  }
+  .swatch {
+    width: .72rem; height: .72rem; flex: none;
+    display: inline-block; transform: translateY(1px);
+  }
+
+  /* --------------------------------------------------------------- table */
+  .scroll { overflow-x: auto; border: 1px solid var(--rule); background: var(--surface); }
+  table { border-collapse: collapse; width: 100%; font-size: .875rem; }
+  th, td { padding: .56rem .8rem; text-align: left; border-bottom: 1px solid var(--rule-soft); }
+  thead th {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: .7rem; letter-spacing: .07em; text-transform: uppercase;
+    color: var(--ink-faint); font-weight: 500;
+    background: var(--surface-2); border-bottom: 1px solid var(--rule);
+    white-space: nowrap;
+  }
+  tbody tr:last-child td { border-bottom: 0; }
+  .num-col { text-align: right; font-family: "IBM Plex Mono", monospace; font-variant-numeric: tabular-nums; }
+  td.name { font-family: "IBM Plex Mono", monospace; font-size: .8rem; }
+  tr.total td { font-weight: 600; background: var(--surface-2); }
+
+  .pill {
+    display: inline-block; font-family: "IBM Plex Mono", monospace;
+    font-size: .68rem; letter-spacing: .04em; padding: .12rem .45rem;
+    border-radius: 2px; white-space: nowrap;
+  }
+  .pill.ok   { background: var(--verified-soft); color: var(--verified); }
+  .pill.miss { background: var(--accent-soft);   color: var(--accent); }
+
+  /* -------------------------------------------------------------- callout */
+  .callout {
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    padding: 1rem 1.2rem;
+    font-size: .96rem;
+  }
+  .callout.calm { border-left-color: var(--verified); }
+
+  /* ------------------------------------------------------------- pipeline */
+  .pipeline { display: flex; flex-direction: column; gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
+  .step { background: var(--surface); padding: .95rem 1.1rem; display: grid; grid-template-columns: 1.9rem 1fr; gap: .9rem; }
+  .step .idx {
+    font-family: "IBM Plex Mono", monospace; font-size: .82rem;
+    color: var(--ink-faint); padding-top: .12rem;
+  }
+  .step h3 { margin-bottom: .18rem; }
+  .step p { font-size: .89rem; color: var(--ink-soft); }
+
+  /* --------------------------------------------------------------- terminal */
+  pre {
+    margin: 0; overflow-x: auto;
+    background: var(--surface); border: 1px solid var(--rule);
+    padding: 1rem 1.1rem; font-size: .78rem; line-height: 1.65;
+    font-family: "IBM Plex Mono", monospace;
+  }
+  pre .flag { color: var(--accent); }
+  pre .dim  { color: var(--ink-faint); }
+
+  ul { margin: 0; padding-left: 1.15rem; display: flex; flex-direction: column; gap: .5rem; }
+  li::marker { color: var(--ink-faint); }
+
+  footer {
+    border-top: 1px solid var(--rule);
+    padding-top: 1.3rem; margin-top: 1.5rem;
+    font-size: .84rem; color: var(--ink-faint);
+    display: flex; flex-direction: column; gap: .35rem;
+  }
+
+  @media (max-width: 33rem) {
+    .bar-row { grid-template-columns: minmax(5.5rem, 8rem) 1fr 2.9rem; gap: .5rem; }
+    .bar-label { font-size: .7rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+
+<div class="wrap">
+  <header>
+    <p class="eyebrow">Multi-agent document intelligence &middot; LangGraph &middot; 6,555 lines of Python</p>
+    <h1>Agentic Document AI&nbsp;Pipeline</h1>
+    <p class="lede">
+      Scanned invoices, forms and ID cards in; structured JSON out, with a forgery
+      layer that explains itself. Then the part that mattered: measuring the forgery
+      detectors properly, and switching three of them off.
+    </p>
+    <hr class="rule-h">
+  </header>
+</div>
+
+<main>
+
+  <!-- ------------------------------------------------------------ stats -->
+  <div class="wrap stack">
+    <div class="stats">
+      <div class="stat"><span class="v">0.042</span><span class="k">OCR CER, Tier&nbsp;1</span></div>
+      <div class="stat"><span class="v">0.893</span><span class="k">Invoice field F1</span></div>
+      <div class="stat"><span class="v">0.864</span><span class="k">Forgery precision</span></div>
+      <div class="stat"><span class="v">144</span><span class="k">Documents evaluated</span></div>
+      <div class="stat"><span class="v">5.4<span style="font-size:.6em"> s</span></span><span class="k">Median per document</span></div>
+    </div>
+    <p class="note">
+      Every figure on this page was produced by the pipeline processing its corpus on
+      one laptop, with no API key, no system binary and no network. Two commands
+      regenerate all of it from a clean checkout.
+    </p>
+  </div>
+
+  <!-- ---------------------------------------------------------- finding -->
+  <div class="wide stack">
+    <div class="wrap stack">
+      <h2><span class="num">01</span>Three detectors that did not survive measurement</h2>
+      <p>
+        The plan was for pixel forensics — Error Level Analysis, copy-move matching,
+        noise-residual inconsistency — to catch the forgeries that leave the numbers
+        intact. All three were built. Then they were measured against the rate at
+        which documents in the corpus are tampered at all: <strong>0.351</strong>.
+        A detector that scores near that line is telling you nothing you didn't
+        already know.
+      </p>
+    </div>
+
+    <div class="chart">
+      <p class="eyebrow" style="margin-bottom:1.1rem">Precision per flag &middot; 114 Tier-1 documents</p>
+      <div class="baseline-wrap">
+        <div class="bars">
+          <div class="bar-row"><span class="bar-label">due_before_issue</span><span class="bar-track"><span class="bar-fill good" style="width:100%"></span></span><span class="bar-val">1.000</span></div>
+          <div class="bar-row"><span class="bar-label">subtotal_sum</span><span class="bar-track"><span class="bar-fill good" style="width:100%"></span></span><span class="bar-val">1.000</span></div>
+          <div class="bar-row"><span class="bar-label">field_type_mismatch</span><span class="bar-track"><span class="bar-fill good" style="width:100%"></span></span><span class="bar-val">1.000</span></div>
+          <div class="bar-row"><span class="bar-label">line_item_math</span><span class="bar-track"><span class="bar-fill good" style="width:87.5%"></span></span><span class="bar-val">0.875</span></div>
+          <div class="bar-row"><span class="bar-label">id_checksum</span><span class="bar-track"><span class="bar-fill good" style="width:83.3%"></span></span><span class="bar-val">0.833</span></div>
+          <div class="bar-row"><span class="bar-label">total_math</span><span class="bar-track"><span class="bar-fill good" style="width:80%"></span></span><span class="bar-val">0.800</span></div>
+          <div class="bar-row is-bad"><span class="bar-label">noise_inconsistency</span><span class="bar-track"><span class="bar-fill bad" style="width:42.9%"></span></span><span class="bar-val">0.429</span></div>
+          <div class="bar-row is-bad"><span class="bar-label">copy_move</span><span class="bar-track"><span class="bar-fill bad" style="width:35.0%"></span></span><span class="bar-val">0.350</span></div>
+          <div class="bar-row is-bad"><span class="bar-label">ela_outlier</span><span class="bar-track"><span class="bar-fill bad" style="width:31.5%"></span></span><span class="bar-val">0.315</span></div>
+        </div>
+      </div>
+      <p class="baseline-note">
+        <span class="swatch" style="background:var(--accent)"></span>
+        <span>The dashed line is the <strong>0.351 tampered base rate</strong>. Everything
+        to its left is at or below chance. Error Level Analysis scored <em>under</em> it:
+        flagging documents at random would have been marginally more accurate.</span>
+      </p>
+    </div>
+
+    <div class="wrap stack">
+      <div class="callout">
+        <p>
+          Copy-move had been tuned earlier against a hand-picked sample of 30 documents,
+          where it measured 0.71 precision. Over the full corpus it measured 0.350. The
+          sample was not representative and the tuning was overfitting — the ordinary way
+          a detector comes to look better than it is.
+        </p>
+      </div>
+      <p>
+        All three still run, still record their measurements, and still draw their regions
+        in the demo UI. None of them carries any weight in the decision. Silencing them,
+        and repairing one arithmetic rule that was firing on our own extraction failures,
+        roughly doubled precision:
+      </p>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Scoring policy</th><th class="num-col">Precision</th><th class="num-col">Recall</th><th class="num-col">F1</th></tr></thead>
+          <tbody>
+            <tr><td>Every flag votes</td><td class="num-col">0.441</td><td class="num-col">0.650</td><td class="num-col">0.525</td></tr>
+            <tr><td>Semantic rules only</td><td class="num-col">0.679</td><td class="num-col">0.475</td><td class="num-col">0.559</td></tr>
+            <tr class="total"><td>Semantic, <code>subtotal_sum</code> repaired</td><td class="num-col">0.864</td><td class="num-col">0.475</td><td class="num-col">0.613</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Recall fell, and that fall is the honest half. Two of the six attacks disturb
+        only pixels, so with the pixel forensics silenced they go undetected. The report
+        states this per attack rather than hiding it in an average.
+      </p>
+    </div>
+  </div>
+
+  <!-- ----------------------------------------------------------- attacks -->
+  <div class="wrap stack">
+    <h2><span class="num">02</span>What it catches, and what it misses</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Attack injected</th><th class="num-col">Recall</th><th>Caught by</th><th></th></tr></thead>
+        <tbody>
+          <tr><td class="name">break_id_checksum</td><td class="num-col">100%</td><td>check digit disagrees</td><td><span class="pill ok">semantic</span></td></tr>
+          <tr><td class="name">inflate_total</td><td class="num-col">100%</td><td>subtotal + tax &ne; total</td><td><span class="pill ok">semantic</span></td></tr>
+          <tr><td class="name">edit_line_amount</td><td class="num-col">87.5%</td><td>qty &times; price &ne; amount</td><td><span class="pill ok">semantic</span></td></tr>
+          <tr><td class="name">rollback_date</td><td class="num-col">66.7%</td><td>due date precedes issue date</td><td><span class="pill ok">semantic</span></td></tr>
+          <tr><td class="name">copy_move</td><td class="num-col">9.1%</td><td>leaves the arithmetic intact</td><td><span class="pill miss">pixels only</span></td></tr>
+          <tr><td class="name">splice_recompress</td><td class="num-col">0%</td><td>leaves the arithmetic intact</td><td><span class="pill miss">pixels only</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout calm">
+      <p>
+        The part that generalises beyond this corpus: a forger who repaints a total still
+        has to keep <code>subtotal + tax = total</code>, keep every line's
+        <code>qty &times; price = amount</code>, keep the lines summing to the subtotal, and
+        keep the dates ordered. Pixel forensics can be defeated by re-encoding the page
+        once. Arithmetic cannot be argued with.
+      </p>
+    </div>
+    <p class="note">
+      Why the forensics drown: the corpus applies perspective warp, illumination
+      gradients, sensor noise, downscaling and aggressive JPEG across whole pages, and
+      each of those rewrites compression history far more violently than a pasted text
+      block does. Documents compound it — a page is full of legitimately identical
+      regions, so copy-move's core assumption is simply false here.
+    </p>
+  </div>
+
+  <!-- ---------------------------------------------------------- pipeline -->
+  <div class="wrap stack">
+    <h2><span class="num">03</span>Five agents on a state machine</h2>
+    <p>
+      Most of the pipeline is a straight line, and pretending otherwise would be
+      architecture theatre. The graph earns its place at two edges: retrying OCR when
+      recognition is weak, and routing documents it cannot vouch for to a different exit.
+    </p>
+    <div class="pipeline">
+      <div class="step"><span class="idx">01</span><div><h3>Ingestion</h3><p>Deskew, denoise, CLAHE, upscale. Deskew turned out to be the highest-leverage step in the whole system.</p></div></div>
+      <div class="step"><span class="idx">02</span><div><h3>OCR &amp; vision routing</h3><p>Latin goes to a local engine; Arabic script goes vision-LLM first. With no VLM key the fallback is marked <em>degraded</em> and can never be auto-accepted.</p></div></div>
+      <div class="step"><span class="idx">03</span><div><h3>Extraction</h3><p>LLM structured output, or a deterministic layout parser that reads OCR <em>geometry</em> rather than concatenated text. Either fills the same typed schema.</p></div></div>
+      <div class="step"><span class="idx">04</span><div><h3>Validation</h3><p>Semantic rules, pixel forensics and provenance, combined by weighted noisy-OR into flags that each carry their own evidence.</p></div></div>
+      <div class="step"><span class="idx">05</span><div><h3>Orchestrator</h3><p>Fuses document authenticity, OCR read quality and field completeness, then accepts or escalates.</p></div></div>
+    </div>
+
+    <h3 style="margin-top:1rem">The bug worth naming</h3>
+    <p>
+      At 2.5&deg; of rotation, the right-hand cells of a table row sit about 45px below
+      the left-hand ones across a 1000px page — enough to split one logical row in two
+      and scramble every column-based extraction downstream. The original skew estimator
+      sized its dilation kernel from page width, so on a narrow receipt it never bridged
+      the word gaps and silently returned <code>0.00</code> on visibly tilted pages.
+    </p>
+    <p>
+      Replacing it with a projection-profile search moved scalar-field accuracy on a
+      sample from <strong>33/54 to 53/54</strong>, changing nothing else in the system.
+    </p>
+  </div>
+
+  <!-- ----------------------------------------------------------- example -->
+  <div class="wrap stack">
+    <h2><span class="num">04</span>What the output actually says</h2>
+    <p>
+      A tampered invoice from the corpus. Nothing in the image marks it as such — the
+      label exists only in the manifest.
+    </p>
+    <pre><span class="dim">[ingestion   ] ok    483ms  deskew(+1.30 deg), bilateral-denoise, clahe, upscale-&gt;1600px
+[ocr         ] ok  10710ms  rapidocr | script=latin | 24 blocks | conf 0.98
+[extraction  ] ok     12ms  layout-parser | type=invoice | 10 fields populated
+[validation  ] ok   1584ms  11 checks, 2 flags, authenticity 0.45 -&gt; review
+[orchestrator] ok      0ms  confidence 0.70 -&gt; review</span>
+
+Decision: REVIEW (authenticity 0.45, 2 flags from 11 checks).
+  <span class="flag">[high] total_math (arithmetic, weight 0.55):
+      Subtotal 4,383.04 + tax 219.15 = 4,602.19, but the total reads 8,283.94.</span>
+  <span class="dim">[info] ela_outlier (forensic, weight 0.00):
+      Recorded for analysis only; does not affect the decision.</span></pre>
+    <p>
+      That is the product: not <em>this document scores 0.45</em>, but <em>which
+      arithmetic statement printed on the page is false</em>.
+    </p>
+  </div>
+
+  <!-- ----------------------------------------------------------- results -->
+  <div class="wrap stack">
+    <h2><span class="num">05</span>The rest of the numbers</h2>
+
+    <div class="stack-s">
+      <p class="eyebrow">Recognition &mdash; character error rate by capture condition</p>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Slice</th><th class="num-col">Docs</th><th class="num-col">CER</th><th class="num-col">WER</th></tr></thead>
+          <tbody>
+            <tr><td>Clean</td><td class="num-col">14</td><td class="num-col">0.024</td><td class="num-col">0.163</td></tr>
+            <tr><td>Flatbed scan</td><td class="num-col">44</td><td class="num-col">0.032</td><td class="num-col">0.262</td></tr>
+            <tr><td>Phone photo</td><td class="num-col">33</td><td class="num-col">0.038</td><td class="num-col">0.271</td></tr>
+            <tr><td>Fax</td><td class="num-col">23</td><td class="num-col">0.081</td><td class="num-col">0.358</td></tr>
+            <tr class="total"><td>Tier 1, all</td><td class="num-col">114</td><td class="num-col">0.042</td><td class="num-col">0.272</td></tr>
+            <tr><td>Tier 2 (Urdu) &mdash; local fallback</td><td class="num-col">30</td><td class="num-col">0.636</td><td class="num-col">0.807</td></tr>
+            <tr><td>Tier 2 (Urdu) &mdash; Gemini vision <em>(4-doc sample)</em></td><td class="num-col">4</td><td class="num-col">0.269</td><td class="num-col">0.311</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">
+        The Tier-2 fallback row is a Latin recognition model pointed at Urdu &mdash; the
+        evidence for routing vision-LLM first, not a result to be proud of. The Gemini row
+        below it confirms the routing decision but is a <strong>four-document sample</strong>,
+        not the thirty-document benchmark: free-tier quota stopped the full run. It is also
+        Naskh, which is the easy case for Urdu.
+      </p>
+    </div>
+
+    <div class="stack-s" style="margin-top:1.1rem">
+      <p class="eyebrow">Extraction &mdash; field-level precision and recall</p>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Document type</th><th class="num-col">Docs</th><th class="num-col">Precision</th><th class="num-col">Recall</th><th class="num-col">F1</th></tr></thead>
+          <tbody>
+            <tr><td>Invoice</td><td class="num-col">60</td><td class="num-col">0.963</td><td class="num-col">0.832</td><td class="num-col">0.893</td></tr>
+            <tr><td>ID card</td><td class="num-col">30</td><td class="num-col">0.968</td><td class="num-col">0.867</td><td class="num-col">0.915</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">
+        Scored with no LLM key: these are the deterministic layout parser's numbers, which
+        is what keeps them reproducible.
+      </p>
+    </div>
+  </div>
+
+  <!-- ------------------------------------------------------- limitations -->
+  <div class="wrap stack">
+    <h2><span class="num">06</span>What this does not show</h2>
+    <ul>
+      <li><strong>Tier 2 is architecture, not a result.</strong> Script routing, right-to-left parsing and the vision-LLM provider are built and tested, but unconfigured here.</li>
+      <li><strong>The Urdu corpus is Naskh, not Nastaliq.</strong> This Pillow build lacks HarfBuzz shaping, and Nastaliq cannot be rendered without it. Nastaliq is substantially harder, so Tier-2 figures are optimistic.</li>
+      <li><strong>The CNIC check digit is invented.</strong> NADRA publishes no algorithm, so there is nothing to validate against. It is named <code>synthetic_cnic_check_digit</code> everywhere and says so in its own flag messages. Luhn and ISO&nbsp;7064 mod-97 are real, and are tested against published vectors.</li>
+      <li><strong>Line items are the weak spot.</strong> Only 51% of invoices get the row count exactly right; rows lost to OCR are the main cause.</li>
+      <li><strong>The corpus is synthetic</strong> — three invoice layouts, clean fonts, no handwriting or stamps, and the tampering of a careless forger. A careful one re-encodes the whole page uniformly, which defeats ELA entirely, and is exactly why the arithmetic rules carry the system.</li>
+    </ul>
+  </div>
+
+  <div class="wrap">
+    <footer>
+      <p>Python 3.12 &middot; LangGraph &middot; RapidOCR (ONNX) &middot; OpenCV &middot; FastAPI &middot; Streamlit &middot; 84 tests</p>
+      <p>Six architecture decision records cover the choices above, including the three that record something not working.</p>
+    </footer>
+  </div>
+
+</main>
